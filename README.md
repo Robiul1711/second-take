@@ -107,3 +107,18 @@ src/
 - The Figma file has only six film stills, so the 18 seeded films reuse them. Any still can be replaced from the admin.
 - Desktop (1440px) and mobile (390px) match the Figma frames. In-between widths use sensible breakpoints, because the file has no tablet frame.
 - Card "active" styling follows the Figma frames. In the grid it is the hover/focus state. In the slider it marks the current slide.
+
+## What took time and what's next
+
+**What took time**
+
+- **Image uploads to Vercel Blob.** While seeding, only the first image reached Blob. Every seed operation shared one request context object, and the storage plugin sets a skip flag on it after an upload. That flag carried over and made the later uploads skip Blob. Each operation now gets a fresh context.
+- **Matching Figma.** The notched "ticket" cards and the slider's active-slide state took the most time to match the Figma frames.
+- **Sorting unrated films last.** SQLite and Postgres put `NULL` in different places, so sorting uses a hidden `ratingSort` field.
+
+**Not done yet / would add next**
+
+- Automated tests (unit tests for the filters and rating maths, Playwright for the main flows).
+- A tablet-specific layout. The Figma file has no tablet frame.
+- Draft previews in the CMS.
+- Search.
