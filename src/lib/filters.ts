@@ -31,3 +31,13 @@ export function parseFilters(params: SearchParams): FilmFilters {
     page: Number.isInteger(page) && page > 1 ? page : 1,
   }
 }
+
+export function filmsHref(filters: FilmFilters, page: number) {
+  const params = new URLSearchParams()
+  if (filters.genre) params.set('genre', filters.genre)
+  if (filters.year) params.set('year', String(filters.year))
+  if (filters.sort !== 'rating') params.set('sort', filters.sort)
+  if (page > 1) params.set('page', String(page))
+  const query = params.toString()
+  return `/${query ? `?${query}` : ''}#films`
+}
