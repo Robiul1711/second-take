@@ -7,8 +7,14 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
+import { Critics } from './collections/Critics'
+import { Genres } from './collections/Genres'
 import { Media } from './collections/Media'
+import { Movies } from './collections/Movies'
+import { Pages } from './collections/Pages'
+import { Reviews } from './collections/Reviews'
 import { Users } from './collections/Users'
+import { Header } from './globals/Header'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -26,7 +32,8 @@ export default buildConfig({
       titleSuffix: ' · Second Take CMS',
     },
   },
-  collections: [Users, Media],
+  collections: [Pages, Movies, Reviews, Critics, Genres, Media, Users],
+  globals: [Header],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
