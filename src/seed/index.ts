@@ -13,7 +13,9 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'admin@secondtake.dev'
 const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'secondtake'
 
-const context = { disableRevalidate: true }
+// A fresh object per call: Payload hooks write flags onto `req.context`, and a
+// shared object would carry them into the next operation.
+const context = () => ({ disableRevalidate: true })
 
 /**
  * Content is cleared at the database level rather than through `payload.delete`.
@@ -57,13 +59,13 @@ async function seed() {
 
   const genreIds = new Map<string, number>()
   for (const name of genres) {
-    const doc = await payload.create({ collection: 'genres', data: { name, slug: '' }, context })
+    const doc = await payload.create({ collection: 'genres', data: { name, slug: '' }, context: context() })
     genreIds.set(name, doc.id)
   }
 
   const criticIds = new Map<string, number>()
   for (const name of critics) {
-    const doc = await payload.create({ collection: 'critics', data: { name }, context })
+    const doc = await payload.create({ collection: 'critics', data: { name }, context: context() })
     criticIds.set(name, doc.id)
   }
 
@@ -73,7 +75,7 @@ async function seed() {
       collection: 'media',
       data: { alt: still.alt },
       filePath: path.resolve(dirname, 'images', still.file),
-      context,
+      context: context(),
     })
     mediaIds.set(key, doc.id)
   }
@@ -94,7 +96,7 @@ async function seed() {
         editorNote: movie.editorNote,
         still: mediaIds.get(movie.still)!,
       },
-      context,
+      context: context(),
     })
     movieIds.set(movie.title, doc.id)
 
@@ -111,7 +113,7 @@ async function seed() {
           scores: review.scores,
           publishedAt: publishedAt.toISOString(),
         },
-        context,
+        context: context(),
       })
       reviewCount++
     }
@@ -140,13 +142,13 @@ async function seed() {
         },
       ],
     },
-    context,
+    context: context(),
   })
 
   await payload.updateGlobal({
     slug: 'header',
     data: { navItems: [{ label: 'Films', href: '/#films' }] },
-    context,
+    context: context(),
   })
   log('Created home page and header navigation')
 
