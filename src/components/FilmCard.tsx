@@ -15,9 +15,10 @@ type FilmCardProps = {
   film: Movie
   active?: boolean
   priority?: boolean
+  wrapTitle?: boolean
 }
 
-export function FilmCard({ film, active = false, priority = false }: FilmCardProps) {
+export function FilmCard({ film, active = false, priority = false, wrapTitle = false }: FilmCardProps) {
   const still = resolveMedia(film.still)
   const href = `/films/${film.slug}`
   const genre = film.genre && typeof film.genre === 'object' ? film.genre.name : null
@@ -29,14 +30,14 @@ export function FilmCard({ film, active = false, priority = false }: FilmCardPro
     >
       <Panel shape={topShape} className="flex-1">
         <div className="flex flex-col gap-4 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="truncate font-serif text-[26px] leading-8 group-data-active/card:text-paper group-hover/card:text-paper group-focus-within/card:text-paper">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className={cn(wrapTitle ? 'line-clamp-2 md:truncate' : 'truncate', 'font-serif text-[26px] leading-8 group-data-active/card:text-paper group-hover/card:text-paper group-focus-within/card:text-paper')}>
               <Link href={href} className="outline-none after:absolute after:inset-0 after:z-0 after:content-['']">
                 {film.title}
               </Link>
             </h3>
-            <FilmRating film={film} size={14} className="gap-0.5 group-data-active/card:hidden group-hover/card:hidden group-focus-within/card:hidden" />
-            <FilmRating film={film} size={14} tone="inverse" className="hidden gap-0.5 group-data-active/card:flex group-hover/card:flex group-focus-within/card:flex" />
+            <FilmRating film={film} size={14} className="mt-[9px] gap-0.5 group-data-active/card:hidden group-hover/card:hidden group-focus-within/card:hidden" />
+            <FilmRating film={film} size={14} tone="inverse" className="mt-[9px] hidden gap-0.5 group-data-active/card:flex group-hover/card:flex group-focus-within/card:flex" />
           </div>
           <div className="border border-line bg-frame p-2 group-data-active/card:border-paper/30 group-data-active/card:bg-[rgba(100,13,10,0.2)] group-hover/card:border-paper/30 group-hover/card:bg-[rgba(100,13,10,0.2)] group-focus-within/card:border-paper/30 group-focus-within/card:bg-[rgba(100,13,10,0.2)]">
             <div className="relative aspect-[4/3] overflow-hidden">
