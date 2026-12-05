@@ -1,67 +1,109 @@
-# Payload Blank Template
+# Second Take
 
-This template comes configured with the bare minimum to get started on anything you need.
+A film review site built with **Next.js 16**, **React 19**, **TypeScript** and **Payload CMS 3**. All content comes from the CMS: films, reviews, critics, genres and the homepage layout. An edit in the admin panel shows up on the site straight away.
 
-## Quick start
+- **Live preview:** _coming soon_
+- **Admin:** `/admin`
 
-This template can be deployed directly from our Cloud hosting and it will setup MongoDB and cloud S3 object storage for media.
+## Run it locally
 
-## Quick Start - local setup
+Requirements: **Node.js 22.23.5+ / 24.22.3+ / 26.13.1+** (required by Payload 3.94). No database server is needed. Local development uses a SQLite file.
 
-To spin up this template locally, follow these steps:
+```bash
+npm install
+cp .env.example .env      # then set PAYLOAD_SECRET to any long random string
+npm run seed              # creates an admin user, 18 films, reviews and the homepage
+npm run dev
+```
 
-### Clone
+- Site: http://localhost:3000
+- Admin: http://localhost:3000/admin, signed in as **admin@secondtake.dev** / **secondtake**
 
-After you click the `Deploy` button above, you'll want to have standalone copy of this repo on your machine. If you've already cloned this repo, skip to [Development](#development).
+`npm run seed` is safe to re-run. It clears the content and creates it again.
 
-### Development
+### Try a CMS edit
 
-1. First [clone the repo](#clone) if you have not done so already
-2. `cd my-project && cp .env.example .env` to copy the example environment variables. You'll need to add the `MONGODB_URL` from your Cloud project to your `.env` if you want to use S3 storage and the MongoDB database that was created for you.
+1. In the admin, open **Pages → Home → Film directory** and switch **Layout** between _List_, _Grid cards_ and _Slider cards_. Save, then refresh the homepage.
+2. Change a film's title or synopsis, or a review's overall score. The film's average rating is recalculated and its page is revalidated.
+3. Change **Header** navigation items under Globals.
 
-3. `pnpm install && pnpm dev` to install dependencies and start the dev server
-4. open `http://localhost:3000` to open the app in your browser
+## Stack
 
-That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
+| Concern | Choice |
+| --- | --- |
+| Framework | Next.js 16 (App Router, Server Components) |
+| CMS | Payload 3, running in the same Next.js app (`/admin`, REST and GraphQL) |
+| Database | SQLite locally, PostgreSQL in production. The adapter is chosen from `DATABASE_URL` |
+| Media | Local `./media` folder, or Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set |
+| Styling | Tailwind CSS v4 with design tokens taken from the Figma file |
+| Fonts | Instrument Serif and Geist, served with `next/font` |
+| Slider | Embla Carousel and its autoplay plugin |
+| Menus | Radix Dropdown Menu, in the shadcn/ui pattern |
 
-#### Docker (Optional)
+## Content model
 
-If you prefer to use Docker for local development instead of a local MongoDB instance, the provided docker-compose.yml file can be used.
+```
+Genres ──< Movies ──< Reviews >── Critics
+              │
+            Media
+Pages (blocks: Featured hero, Film directory)
+Header (global)
+```
 
-To do so, follow these steps:
-
-- Modify the `MONGODB_URL` in your `.env` file to `mongodb://127.0.0.1/<dbname>`
-- Modify the `docker-compose.yml` file's `MONGODB_URL` to match the above `<dbname>`
-- Run `docker-compose up` to start the database, optionally pass `-d` to run in the background.
+- **Movies:** title, slug, release year, genre, runtime, synopsis, still and editor's note. `averageRating` and `scoredReviewCount` are read-only fields kept up to date by a hook on **Reviews**.
+- **Reviews:** a critic, a headline, a rich-text body, optional rich-text spoilers and scores out of 5 (overall, story, performances, visuals). A review without an overall score is "unscored". A film with no scored reviews shows as **Unrated**.
+- **Pages:** built from reusable blocks.
+  - **Featured hero:** the film to feature, an eyebrow label and a button label.
+  - **Film directory:** a heading, a layout (`list`, `grid` or `slider`), page size and whether to show filters.
 
 ## How it works
 
-The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
+- **Data fetching.** Pages are Server Components and query Payload through its Local API (`src/lib/queries.ts`), with no HTTP round trip.
+- **Filters and pagination live in the URL** (`/?genre=drama&year=2025&sort=newest&page=2`). The server queries the database from the URL, so results are shareable, survive a refresh and work with the browser's back button.
+- **Sorting by rating.** Sorting uses a hidden `ratingSort` field, set to `-1` when a film is unrated. Unrated films sort last on both SQLite and Postgres, which disagree on where `NULL` goes.
+- **Revalidation.** Film pages are pre-rendered at build time with `generateStaticParams`. Collection hooks call `revalidatePath` for the affected routes (`src/hooks/revalidate.ts`), so a CMS edit replaces the cached page. The seed script turns this off through `req.context`.
+- **Accessibility.**
+  - Semantic landmarks, and star ratings exposed as `role="img"` with a label such as "Rated 3.75 out of 5 stars".
+  - The spoiler toggle uses `aria-expanded`, and pagination uses `aria-current`.
+  - The slider can be driven from the keyboard, pauses on hover and focus, and does not autoplay when the user prefers reduced motion.
 
-### Collections
+## Interactions implemented from Figma
 
-See the [Collections](https://payloadcms.com/docs/configuration/collections) docs for details on how to extend this functionality.
+- Editor's-pick hero, desktop and mobile layouts.
+- Film directory in the three Figma variants:
+  - **List**
+  - **Grid cards:** notched "ticket" cards with an accent hover/focus state, a ⋮ menu showing the editor's note, *Read review* and *Copy link*, and numbered pagination.
+  - **Slider cards:** auto-looping, pauses on hover, prev/next arrows, clickable slide indicators, and the current slide highlighted.
+- Genre, release year and sort filters.
+- Film detail page: aggregate rating, per-criterion scores with partial stars, several reviews per film, and a *Show spoilers* toggle.
 
-- #### Users (Authentication)
+## Project structure
 
-  Users are auth-enabled collections that have access to the admin panel.
+```
+src/
+  app/(frontend)/        site routes: home, /films/[slug], not-found
+  app/(payload)/         Payload admin and API (generated)
+  blocks/<Block>/        block schema (config.ts) and its React component (Component.tsx)
+  collections/           Payload collections
+  globals/               Payload globals
+  components/            UI components (cards, slider, filters, ratings…)
+  hooks/                 Payload hooks: revalidation, rating aggregation
+  lib/                   queries, filter parsing, helpers
+  seed/                  seed script, content and images
+```
 
-  For additional help, see the official [Auth Example](https://github.com/payloadcms/payload/tree/3.x/examples/auth) or the [Authentication](https://payloadcms.com/docs/authentication/overview#authentication-overview) docs.
+## Deployment (Vercel + Neon)
 
-- #### Media
+1. Create a Postgres database (for example on Neon) and a Vercel Blob store.
+2. Set the environment variables in Vercel:
+   - `DATABASE_URL`
+   - `PAYLOAD_SECRET`
+   - `NEXT_PUBLIC_SERVER_URL`
+   - `BLOB_READ_WRITE_TOKEN` (added automatically when Blob is connected)
+3. Deploy, then seed the production database once with `DATABASE_URL=<postgres url> npm run seed` from your machine.
 
-  This is the uploads enabled collection. It features pre-configured sizes, focal point and manual resizing to help you manage your pictures.
+## Notes and trade-offs
 
-### Docker
-
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
-
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
-
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
-
-## Questions
-
-If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+- The Figma file has only six film stills, so the 18 seeded films reuse them. Any still can be replaced from the admin.
+- Desktop (1440px) and mobile (390px) match the Figma frames. In-between widths use sensible breakpoints, because the file has no tablet frame.
+- Card "active" styling follows the Figma frames. In the grid it is the hover/focus state. In the slider it marks the current slide.
