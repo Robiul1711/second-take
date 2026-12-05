@@ -1,6 +1,8 @@
 import config from '@payload-config'
+import { del, list } from '@vercel/blob'
+import fs from 'fs/promises'
 import path from 'path'
-import { getPayload, type CollectionSlug } from 'payload'
+import { getPayload, type CollectionSlug, type Payload } from 'payload'
 import { fileURLToPath } from 'url'
 
 import { critics, genres, movies, stills } from './data'
@@ -13,14 +15,31 @@ const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'secondtake'
 
 const context = { disableRevalidate: true }
 
+/**
+ * Content is cleared at the database level rather than through `payload.delete`.
+ * The seed needs no delete hooks, and the storage plugin's delete hooks made later
+ * uploads in the same run silently skip Blob. Stored files are removed directly.
+ */
+async function clearContent(payload: Payload) {
+  const collections: CollectionSlug[] = ['pages', 'reviews', 'movies', 'critics', 'genres', 'media']
+  for (const collection of collections) {
+    await payload.db.deleteMany({ collection, where: { id: { exists: true } } })
+  }
+
+  const token = process.env.BLOB_READ_WRITE_TOKEN
+  if (token) {
+    const { blobs } = await list({ token })
+    if (blobs.length > 0) await del(blobs.map((blob) => blob.url), { token })
+  } else {
+    await fs.rm(path.resolve(dirname, '../../media'), { recursive: true, force: true })
+  }
+}
+
 async function seed() {
   const payload = await getPayload({ config })
   const log = (message: string) => payload.logger.info(`[seed] ${message}`)
 
-  const wipe: CollectionSlug[] = ['pages', 'reviews', 'movies', 'critics', 'genres', 'media']
-  for (const collection of wipe) {
-    await payload.delete({ collection, where: { id: { exists: true } }, context })
-  }
+  await clearContent(payload)
   log('Cleared existing content')
 
   const existingAdmin = await payload.find({

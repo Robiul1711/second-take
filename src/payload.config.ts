@@ -52,6 +52,7 @@ export default buildConfig({
     vercelBlobStorage({
       enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
       collections: { media: true },
+      addRandomSuffix: true,
       token: process.env.BLOB_READ_WRITE_TOKEN,
     }),
   ],
