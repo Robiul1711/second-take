@@ -2,7 +2,7 @@
 
 A film review site built with **Next.js 16**, **React 19**, **TypeScript** and **Payload CMS 3**. All content comes from the CMS: films, reviews, critics, genres and the homepage layout. An edit in the admin panel shows up on the site straight away.
 
-- **Live preview:** https://second-take-nine.vercel.app
+- **Live preview:** https://second-take-lemonhive.vercel.app
 - **Admin:** `/admin`
 
 ## Run it locally
